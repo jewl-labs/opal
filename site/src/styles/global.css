@@ -12,6 +12,13 @@
   --light-pink: #ffb6dc;
   --light-peach: #ffd3a6;
 
+  /* Light as a glow around a box, shared by focus and hover. */
+  --glow-light:
+    -6px 0 14px 2px var(--light-cyan),
+    0 -4px 14px 2px var(--light-lilac),
+    6px 0 14px 2px var(--light-pink),
+    0 4px 14px 2px var(--light-peach);
+
   /* Basic Sans replaces Figtree here, for display and body alike, once its
      web licence is sorted. */
   --font-display: "Figtree Variable", system-ui, sans-serif;
@@ -81,11 +88,7 @@ pre {
 :focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: 3px;
-  box-shadow:
-    -6px 0 14px 2px var(--light-cyan),
-    0 -4px 14px 2px var(--light-lilac),
-    6px 0 14px 2px var(--light-pink),
-    0 4px 14px 2px var(--light-peach);
+  box-shadow: var(--glow-light);
 }
 
 .skip-link {

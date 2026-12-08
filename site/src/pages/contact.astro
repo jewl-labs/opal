@@ -6,11 +6,11 @@ import Mail from "../icons/mail.svg";
 import GitHub from "../icons/github.svg";
 
 const channels = [
-  { name: "Opal on X", handle: "@opal_hq", href: "https://x.com/opal_hq", Icon: X },
-  { name: "Nitish on X", handle: "@nitish_boht", href: "https://x.com/nitish_boht", Icon: X },
-  { name: "Telegram", handle: "@qtrsb", href: "https://t.me/qtrsb", Icon: Telegram },
-  { name: "Email", handle: "hello@opalhq.xyz", href: "mailto:hello@opalhq.xyz", Icon: Mail },
-  { name: "GitHub", handle: "jewl-labs/opal", href: "https://github.com/jewl-labs/opal", Icon: GitHub },
+  { name: "Opal on X", handle: "@opal_hq", href: "https://x.com/opal_hq", Icon: X, arrow: "↗" },
+  { name: "Nitish on X", handle: "@nitish_boht", href: "https://x.com/nitish_boht", Icon: X, arrow: "↗" },
+  { name: "Telegram", handle: "@qtrsb", href: "https://t.me/qtrsb", Icon: Telegram, arrow: "↗" },
+  { name: "Email", handle: "hello@opalhq.xyz", href: "mailto:hello@opalhq.xyz", Icon: Mail, arrow: "→" },
+  { name: "GitHub", handle: "jewl-labs/opal", href: "https://github.com/jewl-labs/opal", Icon: GitHub, arrow: "↗" },
 ];
 ---
 
@@ -20,12 +20,12 @@ const channels = [
     <p>Reach us wherever you already are. Every channel gets to the team.</p>
     <ul class="channels">
       {
-        channels.map(({ name, handle, href, Icon }) => (
+        channels.map(({ name, handle, href, Icon, arrow }) => (
           <li>
             <a class="channel" href={href}>
               <Icon class="channel-icon" aria-hidden="true" />
               <span class="channel-arrow" aria-hidden="true">
-                {href.startsWith("mailto:") ? "→" : "↗"}
+                {arrow}
               </span>
               <span class="channel-name">{name}</span>
               <span class="channel-handle">{handle}</span>
@@ -73,13 +73,9 @@ const channels = [
       box-shadow 250ms ease;
   }
 
-  /* On hover the card catches Light: a glow around it, never a fill. */
+  /* On hover the card catches Light, the same glow as focus. */
   .channel:hover {
-    box-shadow:
-      -10px 6px 28px -4px var(--light-cyan),
-      0 -6px 28px -4px var(--light-lilac),
-      10px 6px 28px -4px var(--light-pink),
-      0 14px 28px -4px var(--light-peach);
+    box-shadow: var(--glow-light);
   }
 
   @media (prefers-reduced-motion: no-preference) {
