@@ -1,10 +1,148 @@
 ---
 import Base from "../layouts/Base.astro";
+import X from "../icons/x.svg";
+import Telegram from "../icons/telegram.svg";
+import Mail from "../icons/mail.svg";
+import GitHub from "../icons/github.svg";
+
+const channels = [
+  { name: "Opal on X", handle: "@opal_hq", href: "https://x.com/opal_hq", Icon: X },
+  { name: "Nitish on X", handle: "@nitish_boht", href: "https://x.com/nitish_boht", Icon: X },
+  { name: "Telegram", handle: "@qtrsb", href: "https://t.me/qtrsb", Icon: Telegram },
+  { name: "Email", handle: "hello@opalhq.xyz", href: "mailto:hello@opalhq.xyz", Icon: Mail },
+  { name: "GitHub", handle: "jewl-labs/opal", href: "https://github.com/jewl-labs/opal", Icon: GitHub },
+];
 ---
 
-<Base title="Contact us" description="Reach the team behind Opal.">
+<Base title="Contact us" description="Reach the team behind Opal on X, Telegram, email or GitHub.">
   <section class="page wrap">
     <h1>Contact us</h1>
-    <p>Write to <a href="mailto:hello@opalhq.xyz">hello@opalhq.xyz</a>.</p>
+    <p>Reach us wherever you already are. Every channel gets to the team.</p>
+    <ul class="channels">
+      {
+        channels.map(({ name, handle, href, Icon }) => (
+          <li>
+            <a class="channel" href={href}>
+              <Icon class="channel-icon" aria-hidden="true" />
+              <span class="channel-arrow" aria-hidden="true">
+                {href.startsWith("mailto:") ? "→" : "↗"}
+              </span>
+              <span class="channel-name">{name}</span>
+              <span class="channel-handle">{handle}</span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
   </section>
 </Base>
+
+<style>
+  /* Two X cards, then three: six columns split 3 + 3, then 2 + 2 + 2. */
+  .channels {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 1rem;
+    margin: clamp(1.5rem, 4vw, 3rem) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .channels li {
+    grid-column: span 2;
+  }
+
+  .channels li:nth-child(-n + 2) {
+    grid-column: span 3;
+  }
+
+  .channel {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    grid-template-rows: 1fr auto auto;
+    gap: 0.375rem 1rem;
+    height: 100%;
+    min-height: 11rem;
+    padding: 1.5rem;
+    border: 1px solid var(--hairline);
+    border-radius: 1.25rem;
+    background: var(--paper);
+    text-decoration: none;
+    transition:
+      transform 200ms ease,
+      box-shadow 250ms ease;
+  }
+
+  /* On hover the card catches Light: a glow around it, never a fill. */
+  .channel:hover {
+    box-shadow:
+      -10px 6px 28px -4px var(--light-cyan),
+      0 -6px 28px -4px var(--light-lilac),
+      10px 6px 28px -4px var(--light-pink),
+      0 14px 28px -4px var(--light-peach);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .channel:hover {
+      transform: translateY(-4px);
+    }
+  }
+
+  .channel-icon {
+    width: 1.75rem;
+    height: 1.75rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .channel-arrow {
+    font-size: 1.25rem;
+    line-height: 1;
+  }
+
+  .channel-name {
+    grid-column: 1 / -1;
+    font-size: 1.5rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    line-height: 1.2;
+  }
+
+  .channel-handle {
+    grid-column: 1 / -1;
+    font-family: var(--font-mono);
+    font-size: 0.9375rem;
+    overflow-wrap: anywhere;
+  }
+
+  @media (max-width: 900px) {
+    .channels {
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .channels li,
+    .channels li:nth-child(-n + 2) {
+      grid-column: span 1;
+    }
+
+    .channels li:last-child {
+      grid-column: 1 / -1;
+    }
+  }
+
+  @media (max-width: 560px) {
+    .channels {
+      grid-template-columns: 1fr;
+    }
+
+    .channel {
+      min-height: 0;
+      padding: 1.25rem;
+    }
+
+    .channel-icon {
+      width: 1.5rem;
+      height: 1.5rem;
+      margin-bottom: 1rem;
+    }
+  }
+</style>
