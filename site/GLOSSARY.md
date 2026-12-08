@@ -87,7 +87,7 @@ The fallback if the **Stone** isn't good enough: a **Route** drawn as glass disc
 _Avoid_: Beads, coins, timeline
 
 **Callout**:
-A thin line from a **Facet** or disc to a small monospace label naming it.
+A thin line from a **Facet** or disc to a small Geist Mono label naming it.
 _Avoid_: Annotation, tooltip, pointer
 
 **Still**:

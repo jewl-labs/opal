@@ -9,7 +9,7 @@
 html {
   color: var(--ink);
   background: var(--paper);
-  font-family: var(--font-display);
+  font-family: var(--font-body);
   font-size: 100%;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
@@ -29,8 +29,16 @@ main {
 
 h1,
 h2,
-h3 {
+h3,
+h4,
+h5,
+h6 {
   font-family: var(--font-display);
+}
+
+h1,
+h2,
+h3 {
   line-height: 1.05;
   letter-spacing: -0.02em;
   text-wrap: balance;

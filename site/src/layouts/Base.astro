@@ -1,6 +1,4 @@
 ---
-import "@fontsource-variable/figtree";
-import "@fontsource-variable/geist-mono";
 import "../styles/global.css";
 import Nav from "../components/Nav.astro";
 import Footer from "../components/Footer.astro";
@@ -28,6 +26,7 @@ const imageUrl = new URL(image, Astro.site);
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
+    <link rel="stylesheet" href="https://use.typekit.net/dxs8xrg.css" />
     {noindex && <meta name="robots" content="noindex" />}
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="alternate" type="application/rss+xml" title={feed.title} href={feed.path} />
