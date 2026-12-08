@@ -1,0 +1,25 @@
+---
+interface Props {
+  date: Date;
+}
+
+const { date } = Astro.props;
+
+// Dates are written as days, so they are shown in UTC to stay on the same day
+// wherever the site is built.
+const label = date.toLocaleDateString("en-GB", {
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+  timeZone: "UTC",
+});
+---
+
+<time datetime={date.toISOString().slice(0, 10)}>{label}</time>
+
+<style>
+  time {
+    font-family: var(--font-mono);
+    font-size: 0.875rem;
+  }
+</style>
