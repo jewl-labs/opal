@@ -14,6 +14,7 @@ export default defineConfig({
       // the 404 route for all of them.
       disable404Route: true,
       head: [
+        { tag: "link", attrs: { rel: "preconnect", href: "https://use.typekit.net", crossorigin: "anonymous" } },
         { tag: "link", attrs: { rel: "stylesheet", href: "https://use.typekit.net/dxs8xrg.css" } },
         { tag: "meta", attrs: { property: "og:image", content: "https://opalhq.xyz/share.png" } },
         { tag: "meta", attrs: { property: "og:image:width", content: "1200" } },

@@ -73,7 +73,7 @@ pre {
   border-radius: var(--radius-pill);
   color: var(--ink);
   background: var(--paper);
-  font-weight: 600;
+  font-weight: 700;
   text-decoration: none;
   transform: translateY(-200%);
 }
@@ -89,7 +89,7 @@ pre {
   padding: 0 1.5rem;
   border: 1.5px solid var(--ink);
   border-radius: var(--radius-pill);
-  font-weight: 600;
+  font-weight: 700;
   text-decoration: none;
   transition: transform 150ms ease;
 }
