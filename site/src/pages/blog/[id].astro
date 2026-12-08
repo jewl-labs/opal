@@ -1,0 +1,125 @@
+---
+import type { GetStaticPaths } from "astro";
+import { render } from "astro:content";
+import Base from "../../layouts/Base.astro";
+import { formatDate, getPosts } from "../../lib/blog";
+
+export const getStaticPaths = (async () => {
+  const posts = await getPosts();
+  return posts.map((post) => ({ params: { id: post.id }, props: { post } }));
+}) satisfies GetStaticPaths;
+
+const { post } = Astro.props;
+const { Content } = await render(post);
+---
+
+<Base title={post.data.title} description={post.data.description}>
+  <article class="wrap post">
+    <header>
+      <a class="back" href="/blog">Blog</a>
+      <h1>{post.data.title}</h1>
+      <time datetime={post.data.date.toISOString().slice(0, 10)}>{formatDate(post.data.date)}</time>
+    </header>
+    <div class="prose">
+      <Content />
+    </div>
+  </article>
+</Base>
+
+<style>
+  .post {
+    display: grid;
+    gap: clamp(2.5rem, 6vw, 4rem);
+    padding-top: clamp(4rem, 12vw, 9rem);
+  }
+
+  header {
+    display: grid;
+    gap: 1.25rem;
+  }
+
+  .back {
+    display: inline-flex;
+    align-items: center;
+    width: fit-content;
+    min-height: 44px;
+    margin-block: -12px;
+    font-weight: 500;
+  }
+
+  .back::before {
+    content: "← ";
+    white-space: pre;
+  }
+
+  h1 {
+    font-size: clamp(2.25rem, 6vw, 4.5rem);
+    max-width: 20ch;
+  }
+
+  time {
+    font-family: var(--font-mono);
+    font-size: 0.875rem;
+  }
+
+  .prose {
+    max-width: 68ch;
+    font-size: 1.125rem;
+    line-height: 1.65;
+  }
+
+  .prose > :global(* + *) {
+    margin-top: 1.25em;
+  }
+
+  .prose :global(h2) {
+    margin-top: 2.25em;
+    font-size: 1.75rem;
+  }
+
+  .prose :global(h3) {
+    margin-top: 2em;
+    font-size: 1.3125rem;
+  }
+
+  .prose :global(:is(ul, ol)) {
+    padding-left: 1.25em;
+  }
+
+  .prose :global(li + li) {
+    margin-top: 0.4em;
+  }
+
+  .prose :global(a) {
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.15em;
+  }
+
+  .prose :global(blockquote) {
+    margin-inline: 0;
+    padding-left: 1.25em;
+    border-left: 2px solid var(--ink);
+  }
+
+  .prose :global(:not(pre) > code) {
+    font-size: 0.9em;
+  }
+
+  .prose :global(pre) {
+    padding: 1.25rem 1.5rem;
+    border-radius: 12px;
+    overflow-x: auto;
+    font-size: 0.9375rem;
+    line-height: 1.6;
+  }
+
+  .prose :global(img) {
+    max-width: 100%;
+    height: auto;
+  }
+
+  .prose :global(hr) {
+    border: 0;
+    border-top: 1px solid var(--hairline);
+  }
+</style>
