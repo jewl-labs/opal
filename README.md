@@ -119,6 +119,29 @@ The Solana Kit client for Opal that the tests and the devnet tooling use, in `op
 
 The workflow's dependencies are pinned: `@chainlink/cre-sdk` and the `@solana/codecs` and `@noble/hashes` versions it depends on, and TypeScript 5.9.3, which CRE's own workflow template uses.
 
+### What CI Runs
+
+`.github/workflows/opal-ci.yml` runs on every pull request that changes anything outside `site/`, from a fork too, with no secrets. Its `program` job installs the Solana CLI 4.1.2 and Anchor CLI 1.2.2, then from `anchor/`:
+
+```
+anchor build --ignore-keys
+git diff --exit-code idls/
+cargo fmt --check
+cargo test
+```
+
+`--ignore-keys` skips checking the program keypair against `declare_id!`, since CI has no keypair. `anchor build` rewrites `anchor/idls/opal.json`, so the `git diff` fails a PR whose program change leaves the committed IDL stale. `cargo test` is what `anchor test` runs after building.
+
+Its `workflow` job takes the `opal.so` that job built, installs Bun 1.3.14 and Surfpool 1.4.0, and from `workflow/answer-question/` runs:
+
+```
+bun install --frozen-lockfile
+bun run typecheck
+bun test --timeout 600000
+```
+
+Without the CRE CLI fork and its secrets, the simulator's tests skip themselves with a message, so CI runs every other workflow test. The site has its own CI, which `site/AGENTS.md` describes.
+
 ## Running Opal on Devnet
 
 Running the workflow on a CRE DON needs Chainlink's Early Access approval. Until then, a runner on a developer's machine answers devnet Attempt requests by running the workflow in CRE's simulator, which sends each report to Opal through Chainlink's mock forwarder. The mock forwarder checks no signatures, so anyone can forge a report on devnet.
