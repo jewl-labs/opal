@@ -1,0 +1,102 @@
+name: Opal CI
+
+on:
+  pull_request:
+    # Site CI checks the website; nothing here reads it.
+    paths-ignore:
+      - "site/**"
+
+# A newer push to a PR replaces its run.
+concurrency:
+  group: opal-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  # The Solana CLI and Anchor CLI the README's Building and Testing section names.
+  SOLANA_VERSION: 4.1.2
+  ANCHOR_VERSION: 1.2.2
+  # The workflow tests pass `--features-all` for Surfpool 1.4's default feature
+  # set (see tests/surfpool.ts). Update the pin and that comment together.
+  SURFPOOL_VERSION: 1.4.0
+  # Pinned so a new Bun release can't change a run without a commit.
+  BUN_VERSION: 1.3.14
+
+jobs:
+  program:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: anchor
+    steps:
+      - uses: actions/checkout@v5
+      # The Solana CLI, and the platform-tools `anchor build` downloads on first use.
+      - uses: actions/cache@v5
+        with:
+          path: |
+            ~/.local/share/solana
+            ~/.cache/solana
+          key: solana-${{ runner.os }}-${{ env.SOLANA_VERSION }}
+      - name: Install the Solana CLI
+        run: |
+          if [ ! -x ~/.local/share/solana/install/active_release/bin/solana ]; then
+            sh -c "$(curl -sSfL https://release.anza.xyz/v$SOLANA_VERSION/install)"
+          fi
+          echo ~/.local/share/solana/install/active_release/bin >> "$GITHUB_PATH"
+      - name: Install the Anchor CLI
+        run: |
+          mkdir -p ~/.local/bin
+          curl -sSfL -o ~/.local/bin/anchor \
+            "https://github.com/solana-foundation/anchor/releases/download/v$ANCHOR_VERSION/anchor-$ANCHOR_VERSION-x86_64-unknown-linux-gnu"
+          chmod +x ~/.local/bin/anchor
+          echo ~/.local/bin >> "$GITHUB_PATH"
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: anchor
+      # The runner has no program keypair, so skip checking one against `declare_id!`.
+      - run: anchor build --ignore-keys
+      - name: Check that the committed IDL is current
+        run: |
+          if ! git diff --exit-code idls/; then
+            echo "::error file=anchor/idls/opal.json::anchor/idls/opal.json doesn't match the program: run anchor build and commit it"
+            exit 1
+          fi
+      - run: cargo fmt --check
+      # What `anchor test` runs, Anchor.toml's test script, without building again.
+      - run: cargo test
+      - uses: actions/upload-artifact@v7
+        with:
+          name: opal-program
+          path: anchor/target/deploy/opal.so
+          retention-days: 1
+
+  workflow:
+    needs: program
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: workflow/answer-question
+    steps:
+      - uses: actions/checkout@v5
+      # tests/surfpool.ts deploys the program this run built.
+      - uses: actions/download-artifact@v8
+        with:
+          name: opal-program
+          path: anchor/target/deploy
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+      # Without `surfpool` on PATH, the Surfpool tests skip themselves and pass.
+      - name: Install Surfpool
+        run: |
+          mkdir -p ~/.local/bin
+          curl -sSfL "https://github.com/solana-foundation/surfpool/releases/download/v$SURFPOOL_VERSION/surfpool-linux-x64.tar.gz" \
+            | tar -xz -C ~/.local/bin surfpool
+          echo ~/.local/bin >> "$GITHUB_PATH"
+      - run: bun install --frozen-lockfile
+      - run: bun run typecheck
+      # The CRE simulator's tests need secrets a PR from a fork doesn't get,
+      # so they skip themselves here, saying what is missing (#47).
+      - run: bun test --timeout 600000
