@@ -48,21 +48,21 @@ Creation moves the Fee that the chosen Route's account holds then from the payer
 
 `QuestionConfig` holds what you choose on every Route.
 
-| Field | What it sets | Allowed | Default |
-| --- | --- | --- | --- |
-| `specification` | The Specification's Arweave transaction ID (its 32 bytes), byte length and SHA-256 hash | 1 to 5,000 bytes | |
-| `outcome_count` | How many Outcomes the Specification lists | 2 to 32 | |
-| `ask_time` | The Ask time, in Unix seconds: when the first Attempt may run, usually when your market closes | Now or later | |
-| `deadline` | The Deadline, in Unix seconds, or `None` for the default | 1 second to 100 years after the Ask time | 7 days after the Ask time |
+| Field | Type | What it sets | Allowed | Default |
+| --- | --- | --- | --- | --- |
+| `specification` | `Specification` | The Specification's Arweave transaction ID (`arweave_transaction_id`, its 32 bytes as `[u8; 32]`), byte length (`length`, `u32`) and SHA-256 hash (`sha256`, `[u8; 32]`) | 1 to 5,000 bytes | Required |
+| `outcome_count` | `u8` | How many Outcomes the Specification lists | 2 to 32 | Required |
+| `ask_time` | `i64` | The Ask time, in Unix seconds: when the first Attempt may run, usually when your market closes | Now or later | Required |
+| `deadline` | `Option<i64>` | The Deadline, in Unix seconds, or `None` for the default | 1 second to 100 years after the Ask time | 7 days after the Ask time |
 
 ## Panel configuration
 
 `PanelConfig` is the `panel` field of the Independent panel and the Reviewed panel, since each starts with the Panel. Pass `None` for Opal's defaults, or `Some` with both fields set.
 
-| Field | What it sets | Allowed | Default |
-| --- | --- | --- | --- |
-| `attempt_interval` | Seconds between counted Attempts | 0 to 10 days | 12 hours |
-| `minimum_confidence` | The Minimum confidence: how sure the Panel must be, as a whole percent | 51 to 100 | 67 |
+| Field | Type | What it sets | Allowed | Default |
+| --- | --- | --- | --- | --- |
+| `attempt_interval` | `u64` | Seconds between counted Attempts | 0 to 10 days | 12 hours |
+| `minimum_confidence` | `u8` | The Minimum confidence: how sure the Panel must be, as a whole percent | 51 to 100 | 67 |
 
 The IDL holds the defaults as the constants `DEFAULT_ATTEMPT_INTERVAL` and `DEFAULT_MINIMUM_CONFIDENCE`. A Question created with `None` stores `None` and gets Opal's defaults whenever they're read, so if an upgrade of Opal changes a default, the Question follows it. Pass `Some` to keep the values you pass whatever the defaults become. With an Attempt interval of 0, the next Attempt can be requested as soon as one is counted, which suits testing and demos.
 
@@ -70,23 +70,25 @@ The Minimum confidence is how sure the Panel must be of its pick before it becom
 
 ## Review configuration
 
-`ReviewConfig` is the `review` field of the Reviewed panel.
+`ReviewConfig` is the `review` field of the Reviewed panel, which requires it. Opal has no defaults for it, so you set every field. The Independent panel and the Trusted attester take no Review configuration.
 
-| Field | What it sets | Allowed |
-| --- | --- | --- |
-| `reviewer` | The Reviewer's address | |
-| `reviewer_can_overrule` | Whether the Reviewer may Overrule, not only Veto | |
-| `review_window` | The Review window, in seconds | 0 to 10 days |
+| Field | Type | What it sets | Allowed |
+| --- | --- | --- | --- |
+| `reviewer` | `Pubkey` | The Reviewer's address | |
+| `reviewer_can_overrule` | `bool` | Whether the Reviewer may Overrule, not only Veto | |
+| `review_window` | `u64` | The Review window, in seconds | 0 to 10 days |
 
 With a Review window of 0, the Panel's Answer is final as soon as it is posted. The Reviewer can still Veto while the Question is Pending.
+
+The devnet tooling in `workflow/answer-question/devnet/` fills in a Review window of one day when you leave out `--review-window`. That is the tooling's choice, not Opal's: the instruction itself always takes the value you pass.
 
 ## Attest configuration
 
 `AttestConfig` is the `attest` field of the Trusted attester.
 
-| Field | What it sets |
-| --- | --- |
-| `attester` | The Attester's address: any address that can sign, directly or through a CPI |
+| Field | Type | What it sets |
+| --- | --- | --- |
+| `attester` | `Pubkey` | The Attester's address: any address that can sign, directly or through a CPI |
 
 ## Limits in the IDL
 
@@ -125,6 +127,6 @@ Bind each market or bet to the Question's address and an Outcome's index. The An
 - If the Answer is another Outcome, it reads No.
 - If the Answer is Void, it reads Void.
 
-If your list might miss the real result, add an "Other" Outcome. Without one, a result you didn't list ends as Void. What Void means for your funds is up to you; disclose it before users trade.
+If your list might miss the real result, add an "Other" Outcome. Without one, a result you didn't list usually ends Void, but not always: the Panel can still pick a listed Outcome if it is sure enough, and on the Reviewed panel a Reviewer allowed to Overrule can replace a Void Answer with an Outcome during the Review window, unless the Void is the Reviewer's own Veto, which is final at once. On the Trusted attester, the Attester picks the Answer. What Void means for your funds is up to you; disclose it before users trade.
 
 You can settle as soon as the Answer is final. [Read a Question and settle](/docs/read-a-question/) shows how to tell.

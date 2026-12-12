@@ -85,4 +85,4 @@ Once `final_at` has passed, anyone can call `finalize` on an Answered Question. 
 
 ## Overflow
 
-`create_question`, `request_attempt`, `on_report` and `void_after_deadline` fail with `Overflow` if a time or count they compute doesn't fit its type: a 64-bit time, as with an Ask time or Deadline near the largest timestamp, or the 32-bit request number.
+`create_question`, `request_attempt`, `on_report` and `void_after_deadline` fail with `Overflow` if a time or count they compute doesn't fit its type: a 64-bit time, as with an Ask time or Deadline near the largest timestamp, the 32-bit request number or the 8-bit count of counted Attempts.
