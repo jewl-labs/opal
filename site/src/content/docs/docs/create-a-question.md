@@ -127,6 +127,6 @@ Bind each market or bet to the Question's address and an Outcome's index. The An
 - If the Answer is another Outcome, it reads No.
 - If the Answer is Void, it reads Void.
 
-If your list might miss the real result, add an "Other" Outcome. Without one, a result you didn't list usually ends Void, but not always: the Panel can still pick a listed Outcome if it is sure enough, and on the Reviewed panel a Reviewer allowed to Overrule can replace a Void Answer with an Outcome. What Void means for your funds is up to you; disclose it before users trade.
+If your list might miss the real result, add an "Other" Outcome. Without one, a result you didn't list usually ends Void, but not always: the Panel can still pick a listed Outcome if it is sure enough, and on the Reviewed panel a Reviewer allowed to Overrule can replace a Void Answer with an Outcome during the Review window, unless the Void is the Reviewer's own Veto, which is final at once. On the Trusted attester, the Attester picks the Answer. What Void means for your funds is up to you; disclose it before users trade.
 
 You can settle as soon as the Answer is final. [Read a Question and settle](/docs/read-a-question/) shows how to tell.

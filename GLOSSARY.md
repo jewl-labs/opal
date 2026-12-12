@@ -33,7 +33,7 @@ What was decided for a **Question**: exactly one of its **Outcomes**, or **Void*
 _Avoid_: Proposal, resolution, result
 
 **Void**:
-The **Answer** for a **Question** when no **Outcome** is picked: after a **Veto**, after three **Attempts** without an Answer, after the Question's 10 **Attempt requests** run out, when the **Attester** posts it, or when the **Deadline** passes while **Pending**. It belongs to the whole Question, so every Outcome reads Void.
+The **Answer** for a **Question** when no **Outcome** is picked: after a **Veto**, after three **Attempts** without an Answer, when the next request after the Question's 10 **Attempt requests** finds them used up, when the **Attester** posts it, or when anyone asks for it once the **Deadline** has passed while the Question is **Pending**. It belongs to the whole Question, so every Outcome reads Void.
 _Avoid_: Unresolved, invalid, cancelled
 
 **Reviewer**:
