@@ -1,0 +1,168 @@
+name: Demo Preview
+
+# Opal CI builds a PR's demo without secrets, so it builds PRs from forks too.
+# This workflow then gives the PR a preview: it always runs main's copy of this
+# file, and deploys the Worker and pages Opal CI built from the PR. That Worker
+# runs the PR's code with the Preview base config's secrets, a low-balance devnet
+# sponsor private key and an RPC key of their own, so only a PR whose author can
+# push here gets a preview. The Cloudflare API token stays on the runner and
+# never reaches the PR's code.
+on:
+  workflow_run:
+    workflows: [Opal CI]
+    types: [completed]
+
+# A newer push to a PR replaces its preview.
+concurrency:
+  group: demo-preview-${{ github.event.workflow_run.head_repository.full_name }}-${{ github.event.workflow_run.head_branch }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  find-pr:
+    if: github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      pr: ${{ steps.pr.outputs.number }}
+    steps:
+      # The run names its branch and commit but not its PR. Only a PR by someone
+      # who can already push here gets a preview, so a stranger's PR never puts
+      # its pages at the demo's preview address. author_association calls private
+      # org members CONTRIBUTOR, so the step asks for the author's permission.
+      - id: pr
+        run: |
+          pr=$(gh api --method GET "repos/$GH_REPO/pulls" -f state=open -f "head=$HEAD_OWNER:$HEAD_BRANCH" --jq '
+            map(select(.head.sha == env.HEAD_SHA)) | .[0] // empty | "\(.number) \(.user.login)"')
+          [ -n "$pr" ] || exit 0
+          read -r number author <<< "$pr"
+          can_push=$(gh api "repos/$GH_REPO/collaborators/$author/permission" --jq '.permission | IN("admin", "write")' 2>/dev/null || echo false)
+          [ "$can_push" = true ] || exit 0
+          has_demo=$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID/artifacts" --jq '.artifacts | any(.name == "demo" and .expired == false)')
+          if [ "$has_demo" = true ]; then
+            echo "number=$number" >> "$GITHUB_OUTPUT"
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          HEAD_OWNER: ${{ github.event.workflow_run.head_repository.owner.login }}
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+
+  preview:
+    needs: find-pr
+    if: needs.find-pr.outputs.pr
+    runs-on: ubuntu-latest
+    # Shared with Demo Preview Cleanup, so the two never run at once for a PR.
+    # In the group, a run waiting behind another is replaced by a newer one, so
+    # this job deletes the preview itself when it finds the PR closed.
+    concurrency:
+      group: demo-preview-pr-${{ needs.find-pr.outputs.pr }}
+      cancel-in-progress: false
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      url: ${{ steps.preview.outputs.url }}
+    defaults:
+      run:
+        working-directory: demo
+    env:
+      PR: ${{ needs.find-pr.outputs.pr }}
+    steps:
+      # No later step needs git's token, so it isn't left where the job's scripts can read it.
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: demo/package-lock.json
+      - run: npm ci
+      - id: state
+        run: echo "state=$(gh api "repos/$GH_REPO/pulls/$PR" --jq .state)" >> "$GITHUB_OUTPUT"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+      - if: steps.state.outputs.state != 'open'
+        run: ../.github/scripts/delete-demo-preview.sh
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      - if: steps.state.outputs.state == 'open'
+        uses: actions/download-artifact@v8
+        with:
+          name: demo
+          path: demo/dist
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+      - if: steps.state.outputs.state == 'open'
+        name: Prepare main-owned preview config
+        run: |
+          rm -f dist/opal_demo/wrangler.json
+          if [ -n "$(find dist -type l)" ]; then
+            echo "Refusing symlinks in demo artifact" >&2
+            exit 1
+          fi
+          [ -f dist/opal_demo/index.js ]
+          [ -d dist/client ]
+          node -e '
+            const fs = require("node:fs");
+            const path = require("node:path");
+            const ts = require("typescript");
+            const parsed = ts.parseConfigFileTextToJson("wrangler.jsonc", fs.readFileSync("wrangler.jsonc", "utf8"));
+            if (parsed.error) {
+              throw new Error(ts.flattenDiagnosticMessageText(parsed.error.messageText, "\n"));
+            }
+            const cfg = parsed.config;
+            delete cfg.$schema;
+            delete cfg.build;
+            cfg.main = path.resolve("dist/opal_demo/index.js");
+            cfg.no_bundle = true;
+            cfg.rules = [{ type: "ESModule", globs: ["**/*.js", "**/*.mjs"] }];
+            cfg.assets = { ...cfg.assets, directory: path.resolve("dist/client") };
+            fs.writeFileSync(process.env.PREVIEW_CONFIG_PATH, JSON.stringify(cfg, null, 2));
+          '
+        env:
+          PREVIEW_CONFIG_PATH: ${{ runner.temp }}/wrangler.preview.json
+      - if: steps.state.outputs.state == 'open'
+        id: preview
+        run: |
+          npx wrangler preview -c "$PREVIEW_CONFIG_PATH" --name "pr-$PR"
+          url=$(jq -er 'select(.type == "preview") | .preview_urls[0]' "$WRANGLER_OUTPUT_FILE_PATH")
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PREVIEW_CONFIG_PATH: ${{ runner.temp }}/wrangler.preview.json
+          WRANGLER_OUTPUT_FILE_PATH: ${{ runner.temp }}/wrangler.ndjson
+
+  comment:
+    needs: [find-pr, preview]
+    if: needs.preview.outputs.url
+    runs-on: ubuntu-latest
+    concurrency:
+      group: pr-preview-comment-${{ needs.find-pr.outputs.pr }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      # No later step needs git's token, so it isn't left where the job's scripts can read it.
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Link the preview on the PR
+        run: ./.github/scripts/update-preview-comment.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ needs.find-pr.outputs.pr }}
+          PREVIEW_KIND: demo
+          URL: ${{ needs.preview.outputs.url }}

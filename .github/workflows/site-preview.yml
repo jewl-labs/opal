@@ -24,7 +24,9 @@ jobs:
     permissions:
       actions: read
       contents: read
-      pull-requests: write
+    outputs:
+      pr: ${{ steps.pr.outputs.number }}
+      url: ${{ steps.preview.outputs.url }}
     defaults:
       run:
         working-directory: site
@@ -39,11 +41,11 @@ jobs:
       # org members CONTRIBUTOR, so the step asks for the author's permission.
       - id: pr
         run: |
-          pr=$(gh api "repos/$GH_REPO/pulls?state=open&head=$HEAD_OWNER:$HEAD_BRANCH" --jq '
+          pr=$(gh api --method GET "repos/$GH_REPO/pulls" -f state=open -f "head=$HEAD_OWNER:$HEAD_BRANCH" --jq '
             map(select(.head.sha == env.HEAD_SHA)) | .[0] // empty | "\(.number) \(.user.login)"')
           [ -n "$pr" ] || exit 0
           read -r number author <<< "$pr"
-          can_push=$(gh api "repos/$GH_REPO/collaborators/$author/permission" --jq '.permission | IN("admin", "write")')
+          can_push=$(gh api "repos/$GH_REPO/collaborators/$author/permission" --jq '.permission | IN("admin", "write")' 2>/dev/null || echo false)
           if [ "$can_push" = true ]; then
             echo "number=$number" >> "$GITHUB_OUTPUT"
           fi
@@ -79,12 +81,27 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           WRANGLER_OUTPUT_FILE_PATH: ${{ runner.temp }}/wrangler.ndjson
           PR: ${{ steps.pr.outputs.number }}
-      - if: steps.pr.outputs.number
-        name: Link the preview on the PR
-        run: |
-          gh pr comment "$PR" --edit-last --create-if-none --body "Preview of the site: $URL"
+
+  comment:
+    needs: preview
+    if: needs.preview.outputs.pr && needs.preview.outputs.url
+    runs-on: ubuntu-latest
+    concurrency:
+      group: pr-preview-comment-${{ needs.preview.outputs.pr }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      # No later step needs git's token, so it isn't left where the job's scripts can read it.
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Link the preview on the PR
+        run: ./.github/scripts/update-preview-comment.sh
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          PR: ${{ steps.pr.outputs.number }}
-          URL: ${{ steps.preview.outputs.url }}
+          PR: ${{ needs.preview.outputs.pr }}
+          PREVIEW_KIND: site
+          URL: ${{ needs.preview.outputs.url }}

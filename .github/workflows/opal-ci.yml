@@ -20,6 +20,7 @@ env:
   ANCHOR_VERSION: 1.2.2
   # Pinned so a new Bun release can't change a run without a commit.
   BUN_VERSION: 1.3.14
+  NODE_VERSION: 24
 
 jobs:
   program:
@@ -97,3 +98,35 @@ jobs:
       - run: bun run typecheck
       # What `anchor test` runs after building: Anchor.toml's test script.
       - run: bun test
+
+  demo:
+    needs: program
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: demo
+    steps:
+      # No later step needs git's token, so it isn't left where the job's scripts can read it.
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: opal-programs
+          path: anchor/target
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: demo/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - run: npm run deploy:dry-run
+      # Demo Preview deploys these files. This run has no secrets, so a PR from a fork builds here too.
+      - uses: actions/upload-artifact@v7
+        with:
+          name: demo
+          path: demo/dist
+          retention-days: 1

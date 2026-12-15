@@ -1,0 +1,41 @@
+name: Demo CD
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "demo/**"
+      - "workflow/answer-question/**"
+      - ".github/workflows/demo-cd.yml"
+
+# A newer push waits for the deploy before it rather than interrupting it.
+concurrency:
+  group: demo-cd
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: demo
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      # No later step needs git's token, so it isn't left where the job's scripts can read it.
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: demo/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - run: npx wrangler deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

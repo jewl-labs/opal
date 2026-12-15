@@ -3,7 +3,6 @@
 // it may have missed, retries each RPC call, and retries a run that fails
 // until one succeeds or it has retried three times.
 import {
-	containsBytes,
 	createSolanaRpc,
 	createSolanaRpcSubscriptions,
 	type ReadonlyUint8Array,
@@ -12,6 +11,7 @@ import {
 import { OPAL_PROGRAM_ADDRESS } from '../opal-client'
 import { ensureError } from '../errors'
 import { hideApiKey } from './cli'
+import { findOpalEventsInLogs } from './logs'
 
 /** Where an event sits: its transaction, and the index the simulator gives it. */
 export type EventLocation = { signature: Signature; eventIndex: number }
@@ -31,10 +31,13 @@ export type EventHandler<Event> = {
 	run(event: Event, location: EventLocation): Promise<void>
 }
 
+export type WatcherStatus = { connected: boolean }
+
 export type WatcherOptions = {
 	rpcUrl: string
 	rpcSubscriptionsUrl: string
 	handlers: Array<EventHandler<unknown>>
+	onStatusChange?: (status: WatcherStatus) => void
 }
 
 // An event older than this can still be worth running.
@@ -51,16 +54,6 @@ const RPC_RETRY_DELAYS_MILLISECONDS = [1000, 2000, 4000, 8000, 16_000]
 
 // The waits before each retry of a failed run.
 const RUN_RETRY_DELAYS_MILLISECONDS = [5000, 15_000, 45_000]
-
-const PROGRAM_DATA_PREFIX = 'Program data: '
-
-// The log lines that open and close a program's invocation, as Agave writes
-// them. Base58 addresses are 32 to 44 characters long.
-const invokePattern = /^Program ([1-9A-HJ-NP-Za-km-z]{32,44}) invoke \[\d+\]$/
-const exitPattern = /^Program [1-9A-HJ-NP-Za-km-z]{32,44} (success|failed: .*)$/
-
-// Agave stops logging once a transaction's logs reach its limit.
-const TRUNCATED_LOG = 'Log truncated'
 
 const sleep = (milliseconds: number) => new Promise((resolve) => setTimeout(resolve, milliseconds))
 
@@ -83,41 +76,13 @@ const retryRpc = async <T>(description: string, send: () => Promise<T>): Promise
 
 type FoundEvent = { handler: EventHandler<unknown>; event: unknown; eventIndex: number }
 
-/**
- * The events Opal emitted in a transaction's logs that a handler takes, each
- * with the index the simulator gives it: its position among the `Program
- * data:` lines of every program in the transaction.
- */
-const findEvents = (logs: ReadonlyArray<string>, handlers: Array<EventHandler<unknown>>): Array<FoundEvent> => {
-	const invokedPrograms: Array<string> = []
-	const events: Array<FoundEvent> = []
-	let eventIndex = 0
-	for (const log of logs) {
-		if (log.startsWith(TRUNCATED_LOG)) {
-			break
-		}
-		const invoked = invokePattern.exec(log)
-		if (invoked) {
-			invokedPrograms.push(invoked[1])
-		} else if (exitPattern.test(log)) {
-			invokedPrograms.pop()
-		} else if (log.startsWith(PROGRAM_DATA_PREFIX)) {
-			const data = Buffer.from(log.slice(PROGRAM_DATA_PREFIX.length), 'base64')
-			const handler =
-				invokedPrograms.at(-1) === OPAL_PROGRAM_ADDRESS
-					? handlers.find(({ discriminator }) => containsBytes(data, discriminator, 0))
-					: undefined
-			if (handler) {
-				events.push({ handler, event: handler.decode(data), eventIndex })
-			}
-			eventIndex += 1
-		}
-	}
-	return events
-}
-
 /** Watches Opal until the process ends, reconnecting whenever the subscription ends. */
-export const watchOpal = async ({ rpcUrl, rpcSubscriptionsUrl, handlers }: WatcherOptions): Promise<never> => {
+export const watchOpal = async ({
+	rpcUrl,
+	rpcSubscriptionsUrl,
+	handlers,
+	onStatusChange,
+}: WatcherOptions): Promise<never> => {
 	const rpc = createSolanaRpc(rpcUrl)
 	const rpcSubscriptions = createSolanaRpcSubscriptions(rpcSubscriptionsUrl)
 
@@ -172,7 +137,7 @@ export const watchOpal = async ({ rpcUrl, rpcSubscriptionsUrl, handlers }: Watch
 
 	const queueTransaction = (signature: Signature, logs: ReadonlyArray<string>) => {
 		enqueue(async () => {
-			for (const found of findEvents(logs, handlers)) {
+			for (const found of findOpalEventsInLogs(logs, handlers)) {
 				const eventKey = `${signature}:${found.eventIndex}`
 				if (!takenEvents.has(eventKey)) {
 					takenEvents.add(eventKey)
@@ -253,7 +218,10 @@ export const watchOpal = async ({ rpcUrl, rpcSubscriptionsUrl, handlers }: Watch
 			}
 			const catchUpAndAnnounce = async () => {
 				await catchUp()
+				// A catch-up can finish after its subscription failed and the reconnect loop reported it.
+				if (abortController.signal.aborted) return
 				caughtUp = true
+				onStatusChange?.({ connected: true })
 				// The host only: the rest of the URL may hold an API key.
 				console.log(`Watching Opal's logs at ${new URL(rpcSubscriptionsUrl).host}`)
 			}
@@ -267,8 +235,10 @@ export const watchOpal = async ({ rpcUrl, rpcSubscriptionsUrl, handlers }: Watch
 		try {
 			await watch()
 			console.error("The subscription to Opal's logs ended; reconnecting")
+			onStatusChange?.({ connected: false })
 		} catch (thrownObject) {
 			console.error("Watching Opal's logs failed; reconnecting:", describeError(thrownObject))
+			onStatusChange?.({ connected: false })
 		}
 		await sleep(RECONNECT_DELAY_MILLISECONDS)
 	}

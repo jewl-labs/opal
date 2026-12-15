@@ -1,0 +1,63 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "opal-demo",
+	"main": "./worker/index.ts",
+	"compatibility_date": "2026-12-01",
+	"compatibility_flags": ["nodejs_compat"],
+	"assets": {
+		"directory": "./dist/client",
+		"binding": "ASSETS",
+		"not_found_handling": "single-page-application",
+		"run_worker_first": ["/api/*"]
+	},
+	"routes": [{ "pattern": "demo.opalhq.xyz", "custom_domain": true }],
+	// Previews live on workers.dev, while the live Demo lives at demo.opalhq.xyz.
+	"workers_dev": false,
+	"preview_urls": true,
+	"previews": {
+		// Configure a separate low-balance devnet sponsor keypair and separate RPC API key in
+		// Cloudflare's Preview base config rather than production credentials: preview deployments
+		// run on public workers.dev URLs with Turnstile disabled.
+		"durable_objects": {
+			"bindings": [{ "name": "RATE_LIMITER", "class_name": "RateLimiterDurableObject" }]
+		},
+		"vars": {
+			"ARWEAVE_GATEWAYS": "https://arweave.net,https://ar-io.dev",
+			"MAX_QUESTIONS_PER_HOUR": "10",
+			"MAX_ATTEMPTS_PER_HOUR": "15",
+			"MAX_ATTEMPTS_PER_DAY": "250",
+			"MAX_QUESTIONS_PER_DAY": "120",
+			"MAX_UPLOADS_PER_DAY": "240",
+			"MAX_ACTIONS_PER_HOUR": "30",
+			"MAX_ACTIONS_PER_DAY": "300",
+			"MAX_RPC_PER_MINUTE": "180",
+			"MAX_RPC_PER_DAY": "50000",
+			"MAX_GATEWAY_READS_PER_MINUTE": "60",
+			"MAX_GATEWAY_READS_PER_DAY": "20000",
+			// Previews on workers.dev skip Turnstile, so they need no Turnstile secret, and the client shows no widget.
+			"TURNSTILE_DISABLED": "true",
+			"TURNSTILE_SITE_KEY": ""
+		}
+	},
+	"durable_objects": {
+		"bindings": [{ "name": "RATE_LIMITER", "class_name": "RateLimiterDurableObject" }]
+	},
+	"migrations": [{ "tag": "v1", "new_sqlite_classes": ["RateLimiterDurableObject"] }],
+	"vars": {
+		"ARWEAVE_GATEWAYS": "https://arweave.net,https://ar-io.dev",
+		"MAX_QUESTIONS_PER_HOUR": "10",
+		"MAX_ATTEMPTS_PER_HOUR": "15",
+		"MAX_ATTEMPTS_PER_DAY": "250",
+		"MAX_QUESTIONS_PER_DAY": "120",
+		"MAX_UPLOADS_PER_DAY": "240",
+		"MAX_ACTIONS_PER_HOUR": "30",
+		"MAX_ACTIONS_PER_DAY": "300",
+		"MAX_RPC_PER_MINUTE": "180",
+		"MAX_RPC_PER_DAY": "50000",
+		"MAX_GATEWAY_READS_PER_MINUTE": "60",
+		"MAX_GATEWAY_READS_PER_DAY": "20000",
+		// The Worker refuses sponsored requests unless TURNSTILE_SECRET_KEY is a Worker secret,
+		// and the client shows the Turnstile widget only when this site key is set.
+		"TURNSTILE_SITE_KEY": "0x4AAAAAAGw0lNpU1XubYxIG"
+	}
+}

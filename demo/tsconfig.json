@@ -1,0 +1,27 @@
+{
+	"compilerOptions": {
+		"target": "ES2022",
+		"module": "ESNext",
+		"moduleResolution": "bundler",
+		"jsx": "react-jsx",
+		"strict": true,
+		"skipLibCheck": true,
+		"noEmit": true,
+		"resolveJsonModule": true,
+		"isolatedModules": true,
+		"types": ["vite/client"],
+		"baseUrl": ".",
+		"paths": {
+			"@solana/kit": ["./node_modules/@solana/kit"],
+			"@solana/program-client-core": ["./node_modules/@solana/program-client-core"],
+			"@solana/addresses": ["./node_modules/@solana/addresses"],
+			"@solana/codecs": ["./node_modules/@solana/codecs"],
+			"@solana/sysvars": ["./node_modules/@solana/sysvars"],
+			"@solana-program/token": ["./node_modules/@solana-program/token"],
+			"@noble/hashes": ["./node_modules/@noble/hashes"],
+			"@noble/hashes/*": ["./node_modules/@noble/hashes/*"],
+			"zod": ["./node_modules/zod"]
+		}
+	},
+	"include": ["src", "tests"]
+}

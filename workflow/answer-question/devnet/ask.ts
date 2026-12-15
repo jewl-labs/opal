@@ -32,13 +32,12 @@ import { exitWithError, getRpcSubscriptionsUrl, readCheckedWorkflowConfig, readK
 import {
 	connectToSolana,
 	createQuestion,
-	findUsdcAccount,
-	formatUsdc,
 	getDeadlineRefusal,
 	getRouteFee,
 	getUsdcBalance,
 } from './opal'
 import { addStepFlagOptions, parseRouteConfig, ROUTES } from './routes'
+import { findUsdcAccount, formatUsdc } from './usdc'
 
 const { values: options, positionals } = parseArgs({
 	allowPositionals: true,

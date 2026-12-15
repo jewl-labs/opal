@@ -8,8 +8,9 @@ import { createKeyPairSignerFromBytes } from '@solana/kit'
 import { getUpdateRouteSettingsInstructionAsync } from '../opal-client'
 import { ensureError } from '../errors'
 import { exitWithError, getRpcSubscriptionsUrl, readKeypair, SIGNER_OPTIONS } from './cli'
-import { connectToSolana, formatUsdc, getRouteFee, parseUsdc } from './opal'
+import { connectToSolana, getRouteFee } from './opal'
 import { findRouteAccount, findRouteKind, ROUTE_KINDS, ROUTES } from './routes'
+import { formatUsdc, parseUsdc } from './usdc'
 
 const { values: options, positionals } = parseArgs({ allowPositionals: true, options: SIGNER_OPTIONS })
 

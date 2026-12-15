@@ -1,0 +1,38 @@
+{
+	"world-cup-2026": {
+		"id": "world-cup-2026",
+		"length": 376,
+		"sha256Hex": "1f8038a137281934f38acad4078af930b26e50a46fc98cd721b1990894389306",
+		"arweaveTxId": "HXJPvlLX1IJEHz4l2oMcf6_-cb9iH9ozqyuQ9UmWqhA"
+	},
+	"paris-cdg-april-2026": {
+		"id": "paris-cdg-april-2026",
+		"length": 382,
+		"sha256Hex": "1c254e68db97bbd36cd6c053f53742baa1d61b62f3e120d6ab36f20092f70c67",
+		"arweaveTxId": "D7oqT-o3ZGSYg8T2udXWfWW6_5p3sEZSMCIZGbc_w4w"
+	},
+	"nba-finals-2026": {
+		"id": "nba-finals-2026",
+		"length": 352,
+		"sha256Hex": "882c1d678dbf6a952214863ae0db6d4942e11bd98ed8dab6102a763f62dff027",
+		"arweaveTxId": "y7snAJ8Ju408Q_tabXU2ZRCXemuDi-aWRN_XSy_dl3Y"
+	},
+	"rain-paris-2030": {
+		"id": "rain-paris-2030",
+		"length": 242,
+		"sha256Hex": "298f7288580b929a7b49c1e7c4667498ab9bc321d2349a6ed47ecc71c02b3408",
+		"arweaveTxId": "gQVRpsG5pWKnL3ta3fB29F8GBbitCqjlQPM3WZvhhug"
+	},
+	"friday-demo-ship": {
+		"id": "friday-demo-ship",
+		"length": 227,
+		"sha256Hex": "ef779962ec5047ad6cf211ae63fb4629d680dc85408d1d88d616fd97cf7b9fb8",
+		"arweaveTxId": "UTnSmpNTbays4a2JQxMIIbZONoNh9Ny0m2W9Jzo-qzA"
+	},
+	"office-chess-match": {
+		"id": "office-chess-match",
+		"length": 204,
+		"sha256Hex": "2aca52e79ddb5d0f52d0e7c6a20d82b6082e484c3cf246861d847d926d401b66",
+		"arweaveTxId": "yDvA9hyNbpnZGGIXkED9UVRHG__v447JCpMFjFIQtoY"
+	}
+}

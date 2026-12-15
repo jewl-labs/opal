@@ -1,0 +1,48 @@
+{
+	"name": "opal-demo",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"dev": "vite",
+		"build": "vite build",
+		"preview": "wrangler dev",
+		"typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.worker.json && tsc --noEmit -p tsconfig.scripts.json",
+		"test": "vitest run",
+		"test:devnet": "bun run scripts/devnet-e2e.ts",
+		"deploy:dry-run": "wrangler deploy --dry-run"
+	},
+	"dependencies": {
+		"@fontsource-variable/geist-mono": "5.2.8",
+		"@fontsource/alegreya-sans": "5.2.8",
+		"@hugeicons/core-free-icons": "4.4.0",
+		"@noble/hashes": "2.2.0",
+		"@solana-program/token": "0.17.0",
+		"@solana/addresses": "8.5.0",
+		"@solana/codecs": "8.5.0",
+		"@solana/kit": "8.5.0",
+		"@solana/program-client-core": "8.5.0",
+		"@solana/sysvars": "8.5.0",
+		"@solana/wallet-standard-features": "1.4.0",
+		"@wallet-standard/app": "1.0.1",
+		"effect": "4.1.7",
+		"react": "19.2.9",
+		"react-dom": "19.2.9",
+		"zod": "4.6.7"
+	},
+	"devDependencies": {
+		"@cloudflare/vite-plugin": "1.72.2",
+		"@cloudflare/workers-types": "5.20261211.1",
+		"@testing-library/jest-dom": "7.0.1",
+		"@testing-library/react": "16.2.0",
+		"@types/node": "22.7.5",
+		"@types/react": "19.2.18",
+		"@types/react-dom": "19.2.7",
+		"@vitejs/plugin-react": "4.7.0",
+		"happy-dom": "21.0.4",
+		"litesvm": "1.5.0",
+		"typescript": "5.9.3",
+		"vite": "6.4.6",
+		"vitest": "5.0.5",
+		"wrangler": "4.171.1"
+	}
+}

@@ -95,3 +95,9 @@ _Avoid_: Demo page, playground
 **Channel**:
 One way to reach the team, shown as a card on the Contact page: Telegram and email first, then Opal and Nitish on X, then GitHub. The email card copies its address rather than opening a mail app. The **Footer** groups the icons under Opal and Nitish. The landing page also shows email followed by Telegram under the **Founder's note**.
 _Avoid_: Social, link, contact method
+
+### Demo
+
+**Demo**:
+The interactive web app at `demo.opalhq.xyz` where visitors run live **Questions** across Opal's **Routes** on Solana devnet.
+_Avoid_: Playground, sandbox, simulator

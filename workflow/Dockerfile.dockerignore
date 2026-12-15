@@ -1,0 +1,12 @@
+.git
+.env
+**/.env
+**/.env.*
+**/node_modules
+**/.cre_build_tmp.js
+**/.cre_build_tmp.wasm
+**/.workflow-temp-*.ts
+cre-cli/cre
+anchor/target
+site
+demo

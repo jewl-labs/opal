@@ -133,7 +133,20 @@ bun run typecheck
 bun test
 ```
 
-`bun test` is what `anchor test` runs after building. The site has its own CI, which `site/AGENTS.md` describes.
+`bun test` is what `anchor test` runs after building.
+
+Opal CI's `demo` job takes the `opal.so` artifact that `program` built, installs dependencies with `npm ci` in `demo/`, runs:
+
+```
+npm run typecheck
+npm test
+npm run build
+npm run deploy:dry-run
+```
+
+and uploads `demo/dist` as the `demo` artifact.
+
+After Opal CI passes on a pull request, `.github/workflows/demo-preview.yml` deploys that `demo` artifact as a PR preview for collaborators who can push to `jewl-labs/opal`, sharing one PR preview comment with Site Preview via `.github/scripts/update-preview-comment.sh`. `.github/workflows/demo-preview-cleanup.yml` deletes a PR's preview when the PR closes. Pushes to `main` that change `demo/`, `workflow/answer-question/` or `.github/workflows/demo-cd.yml` deploy the Demo to `demo.opalhq.xyz` via `.github/workflows/demo-cd.yml`. The site has its own CI, which `site/AGENTS.md` describes.
 
 ## Running Opal on Devnet
 
@@ -254,3 +267,19 @@ The runner watches Opal through `devnet/watcher.ts`, which takes one handler per
 - When it reconnects after its subscription drops, it catches up only from the last point it knows it had queued everything, kept in memory, with a minute's margin. That point is the end of the last catch-up's listing, or the last notification after it.
 
 `--target` and `--config` run the workflow with another target in `workflow.yaml` and `project.yaml`, and another config.
+
+`--health-port` or `HEALTH_PORT` (a port from 1 to 65535) starts an HTTP server on `0.0.0.0` serving `GET /health` with JSON status. It returns HTTP `200` with `status: "ok"` once the watcher is connected and caught up (`connected: true`), and HTTP `503` with `status: "error"` while disconnected or reconnecting, returning `status`, `connected`, `target`, `startedAt`, `uptimeSeconds`, `lastEventAt` and `lastRunFailed` (a failed Attempt keeps `connected: true` and HTTP `200`, setting `lastRunFailed: true`). The endpoint needs no authentication, so it carries no error text: the runner's logs have each error.
+
+To run the runner in Docker, build from the repository root using `workflow/Dockerfile` and its ignore file `workflow/Dockerfile.dockerignore`, which compiles `cre-cli/` in its Go builder stage:
+
+```
+docker build -f workflow/Dockerfile -t opal-cre-runner .
+```
+
+For a multi-arch image (`linux/arm64` and `linux/amd64`):
+
+```
+docker buildx build --platform linux/arm64,linux/amd64 -f workflow/Dockerfile -t opal-cre-runner .
+```
+
+The container defaults `HEALTH_PORT` to `8080`, exposes port `8080`, checks `http://127.0.0.1:${HEALTH_PORT:-8080}/health` in its `HEALTHCHECK`, and runs `bun devnet/runner.ts`. Pass the variables from `workflow/.env` at runtime, for example with `docker run --env-file workflow/.env -p 127.0.0.1:8080:8080 opal-cre-runner`. Host authentication from `bun run cre login` doesn't carry into the container on its own. For a runner left unattended, pass `CRE_API_KEY` in the container environment (such as in `--env-file`): an API key never needs refreshing. A login's access token expires, and the CLI writes the refreshed token back to `cre.yaml` in its credentials directory, so a container using the host's login needs that directory mounted writable by the `bun` user (for example `-v "$HOME/.cre:/home/bun/.cre"`); mounted read-only, every call fails once the first token expires.

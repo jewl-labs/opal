@@ -1,0 +1,6 @@
+node_modules
+dist
+.dev.vars
+.wrangler
+# A local sponsor key pair file holds a private key.
+demo-payer.json
