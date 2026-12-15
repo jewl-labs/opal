@@ -29,7 +29,7 @@ export default defineConfig({
     starlight({
       title: "Opal",
       description: "How to integrate Opal: create a Question, read its Answer and settle your market.",
-      favicon: "/favicon.svg",
+      favicon: "/favicon.png",
       // The site has its own pages outside /docs, so Starlight shouldn't claim
       // the 404 route for all of them.
       disable404Route: true,
