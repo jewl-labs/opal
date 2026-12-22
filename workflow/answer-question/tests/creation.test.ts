@@ -108,8 +108,8 @@ for (const route of ROUTE_KINDS) {
 }
 
 // The most an Integrator's creation transaction can take, leaving the rest of
-// a 1,232-byte legacy transaction for its own instructions. AGENTS.md keeps
-// every Route's creation within it.
+// a 1,232-byte legacy transaction for its own instructions. README.md's
+// "Question Creation Fits in 700 Bytes" explains the budget.
 const MAXIMUM_CREATION_TRANSACTION_SIZE = 700
 
 test('creation on every Route fits in 700 bytes of a legacy transaction', async () => {

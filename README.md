@@ -2,7 +2,15 @@
 
 Opal answers Questions on Solana. An Integrator is any program that creates Questions: usually a prediction-market venue that settles its markets on the Answers, but it can also be a DAO or an awards site. Opal holds no market funds.
 
-The website for [opalhq.xyz](https://opalhq.xyz) lives in [`site/`](site/). Its words are in [`site/GLOSSARY.md`](site/GLOSSARY.md). The site and docs self-host Alegreya Sans for prose and Geist Mono for code, handles and technical labels. Only Basic Sans, used for headings and controls, loads from Adobe Fonts.
+The program's words, such as Question, Route and Step, are defined in [`GLOSSARY.md`](GLOSSARY.md).
+
+## Repository Layout
+
+- [`anchor/`](anchor/): the Opal program, and `opal-test-caller`, a test-only program that stands in for an Integrator's. The program's IDL is committed at `anchor/idls/opal.json`.
+- [`workflow/answer-question/`](workflow/answer-question/): the CRE workflow that answers Attempt requests, the Solana Kit client generated from the IDL in `opal-client/`, which the tests, devnet tooling and Demo import, the workflow's bindings in `generated/`, the devnet tooling in `devnet/`, and the tests of the program and the workflow in `tests/`.
+- [`cre-cli/`](cre-cli/): a git submodule holding Opal's fork of the CRE CLI, as [Opal's Fork of the CRE CLI](#opals-fork-of-the-cre-cli) describes.
+- [`demo/`](demo/): the Demo at [demo.opalhq.xyz](https://demo.opalhq.xyz), a React UI and a Cloudflare Worker. See [`demo/README.md`](demo/README.md).
+- [`site/`](site/): the website at [opalhq.xyz](https://opalhq.xyz), with the docs. See [`site/README.md`](site/README.md).
 
 ## Docs
 
@@ -37,7 +45,15 @@ The workflow's config, `config.devnet.json` for devnet, names the Config account
 
 ## Building and Testing
 
-You need the Solana CLI 3.1.13 or newer (Anchor recommends 4.1.2) and Anchor CLI 1.2.2, which `anchor/Anchor.toml` pins (`avm install 1.2.2 && avm use 1.2.2`).
+You need:
+
+- the Solana CLI 3.1.13 or newer (Anchor recommends 4.1.2, which CI uses);
+- Anchor CLI 1.2.2, which `anchor/Anchor.toml` pins (`avm install 1.2.2 && avm use 1.2.2`);
+- Bun, for the workflow and its tests (CI uses 1.3.14);
+- Node 24 and npm, for the Demo and the site;
+- Go, to build Opal's fork of the CRE CLI.
+
+Clone with `--recurse-submodules`, or run `git submodule update --init` in a clone made without it, so `cre-cli/` isn't empty.
 
 `anchor build` compiles the program for SBPF v3 with platform-tools v1.57, which brings its own Rust 1.95, so `rust-version` in `anchor/Cargo.toml` must stay at or below 1.95. Above that, `anchor build` refuses to compile the program.
 
@@ -48,13 +64,15 @@ anchor build
 anchor test
 ```
 
-`anchor test` runs the tests in `workflow/answer-question/tests/`, which test the program and the workflow on the programs `anchor build` compiled, so build again after every program change. [How the Tests Run](#how-the-tests-run) describes them.
+`anchor test` runs the tests in `workflow/answer-question/tests/`, which test the program and the workflow on the programs `anchor build` compiled, so build again after every program change. [How the Tests Run](#how-the-tests-run) describes them. The Demo's tests run on the same build; [`demo/README.md`](demo/README.md) describes them.
+
+`anchor build` also rewrites `anchor/idls/opal.json`. Commit it with the program change: CI fails a PR whose IDL is stale.
 
 The program's private key is `anchor/target/deploy/opal-keypair.json`. It is gitignored, and deploying to the program ID `BcyeAHKQRGdCriUcrAqT8uyZJRy9wLeA8LseBKgHu11j` needs it, so keep a copy somewhere safe.
 
 ### Question Creation Fits in 700 Bytes
 
-An Integrator creates its market and its Question in one transaction, so neither exists without the other. A legacy transaction holds at most 1,232 bytes, so in building Opal we keep the creation transaction on every Route within 700 bytes, with a separate creator and payer and every optional field set. That leaves about 530 bytes for the Integrator's own market-creation instructions, without needing v0 transactions and address lookup tables. `create_question` takes the Route as a `RouteConfig` argument, one byte for the Route and then its Steps' configurations, and the Route's account, which costs 33 bytes of that budget, accepted for now. The test "creation on every Route fits in 700 bytes of a legacy transaction" in `workflow/answer-question/tests/creation.test.ts` checks every Route. It stays after any spec closes, and covers each new Route: like every test that runs over the Routes, it iterates `ROUTES` in `tests/chain.ts`, which a new Route doesn't typecheck without. `AGENTS.md` holds the rule; changing the 700-byte budget means changing that rule and this section.
+An Integrator creates its market and its Question in one transaction, so neither exists without the other. A legacy transaction holds at most 1,232 bytes, so in building Opal we keep the creation transaction on every Route within 700 bytes, with a separate creator and payer and every optional field set. That leaves about 530 bytes for the Integrator's own market-creation instructions, without needing v0 transactions and address lookup tables. `create_question` takes the Route as a `RouteConfig` argument, one byte for the Route and then its Steps' configurations, and the Route's account, which costs 33 bytes of that budget, accepted for now. The test "creation on every Route fits in 700 bytes of a legacy transaction" in `workflow/answer-question/tests/creation.test.ts` checks every Route. It stays after any spec closes, and covers each new Route: like every test that runs over the Routes, it iterates `ROUTES` in `tests/chain.ts`, which a new Route doesn't typecheck without. Changing the 700-byte budget is a product decision, made in the PR that changes this section.
 
 ### Opal's Fork of the CRE CLI
 
@@ -146,7 +164,7 @@ npm run deploy:dry-run
 
 and uploads `demo/dist` as the `demo` artifact.
 
-After Opal CI passes on a pull request, `.github/workflows/demo-preview.yml` deploys that `demo` artifact as a PR preview for collaborators who can push to `jewl-labs/opal`, sharing one PR preview comment with Site Preview via `.github/scripts/update-preview-comment.sh`. `.github/workflows/demo-preview-cleanup.yml` deletes a PR's preview when the PR closes. Pushes to `main` that change `demo/`, `workflow/answer-question/` or `.github/workflows/demo-cd.yml` deploy the Demo to `demo.opalhq.xyz` via `.github/workflows/demo-cd.yml`. The site has its own CI, which `site/AGENTS.md` describes.
+After Opal CI passes on a pull request, `.github/workflows/demo-preview.yml` deploys that `demo` artifact as a PR preview for collaborators who can push to `jewl-labs/opal`, sharing one PR preview comment with Site Preview via `.github/scripts/update-preview-comment.sh`. `.github/workflows/demo-preview-cleanup.yml` deletes a PR's preview when the PR closes. Pushes to `main` that change `demo/`, `workflow/answer-question/` or `.github/workflows/demo-cd.yml` deploy the Demo to `demo.opalhq.xyz` via `.github/workflows/demo-cd.yml`. The site has its own CI, which [`site/README.md`](site/README.md) describes.
 
 ## Running Opal on Devnet
 
